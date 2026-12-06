@@ -39,7 +39,7 @@ services:
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4000}
+      CORS_ORIGIN: https://${QAS_DOMAIN:-52-68-77-3.sslip.io}
     ports:
       - "4004:3004"
     command: >
@@ -52,12 +52,14 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_HOST: ${NEXT_PUBLIC_API_HOST:-http://localhost:4004}
+        BACKEND_API_URL: http://backend:3004
     container_name: stocksmart-frontend-qas
     restart: unless-stopped
     depends_on:
       - backend
     environment:
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:4000}
+      NEXTAUTH_URL: https://${QAS_DOMAIN:-52-68-77-3.sslip.io}/auth
+      BACKEND_API_URL: http://backend:3004
       SECRET: ${SECRET}
       JWT_SECRET: ${JWT_SECRET}
       SESSION_TOKEN_NAME: ${SESSION_TOKEN_NAME:-stocksmart.next-auth.session-token}
@@ -69,5 +71,24 @@ services:
     ports:
       - "4000:3000"
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: stocksmart-caddy-qas
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      QAS_DOMAIN: ${QAS_DOMAIN:-52-68-77-3.sslip.io}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/qas:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   pgdata_qas:
+  caddy_data:
+  caddy_config:

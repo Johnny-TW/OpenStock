@@ -1,0 +1,7 @@
+{$QAS_DOMAIN:52-68-77-3.sslip.io} {
+	encode zstd gzip
+
+	reverse_proxy frontend:3000 {
+		flush_interval -1
+	}
+}
